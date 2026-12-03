@@ -10,7 +10,7 @@ on:
 jobs:
   test-apple-silicon:
     name: Test (Apple Silicon arm64)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Checkout Code
@@ -95,7 +95,7 @@ jobs:
 
   test-ui:
     name: UI Automation Tests (macOS GUI)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Checkout Code
@@ -129,7 +129,7 @@ jobs:
 
   universal-build-and-verify:
     name: Universal Build & Verification (macOS)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     needs: [test-apple-silicon, test-intel, test-ui]
     steps:

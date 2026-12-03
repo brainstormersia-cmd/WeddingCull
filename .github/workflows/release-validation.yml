@@ -19,7 +19,7 @@ on:
 jobs:
   dataset-validation-arm64:
     name: 1,500→700 Benchmark (Apple Silicon arm64)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - name: Checkout Code
@@ -261,7 +261,7 @@ jobs:
 
   albumbench-validation:
     name: AlbumBench / CUFED Real Wedding Dataset Validation
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - name: Checkout Code
@@ -298,7 +298,7 @@ jobs:
 
   real-raw-validation:
     name: Strict Real RAW Fixture Verification (Canon, Nikon, Sony, Fuji)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - name: Checkout Code
@@ -325,7 +325,7 @@ jobs:
 
   mobileclip-validation:
     name: MobileCLIP Core ML Strict Zero-Shot Classifier
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Checkout Code
@@ -352,7 +352,7 @@ jobs:
 
   quality-benchmark:
     name: Quality Metrics, Failure Modes & Stability Stress Tests
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - name: Checkout Code
@@ -404,7 +404,7 @@ jobs:
 
   selection-quality-validation:
     name: Selection Ground-Truth, Category & Burst Validation
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - name: Checkout Code
@@ -435,7 +435,7 @@ jobs:
 
   release-validation-report:
     name: Release Validation Audit & Report Consolidation
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 15
     needs:
       - dataset-validation-arm64

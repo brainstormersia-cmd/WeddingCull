@@ -14,7 +14,7 @@ on:
 jobs:
   build-and-release:
     name: Build, Package & Release (1500 Photos Verified)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
