@@ -1,10 +1,41 @@
 import SwiftUI
+import AppKit
 #if canImport(WeddingCullCore)
 import WeddingCullCore
 #endif
 
+private final class WeddingCullAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            for window in sender.windows where window.canBecomeMain {
+                window.makeKeyAndOrderFront(nil)
+            }
+        }
+        return true
+    }
+}
+
+private extension Scene {
+    @SceneBuilder
+    func applyMacOS15LaunchDefaults() -> some Scene {
+        if #available(macOS 15.0, *) {
+            self
+                .defaultLaunchBehavior(.presented)
+                .restorationBehavior(.disabled)
+        } else {
+            self
+        }
+    }
+}
+
 @main
 public struct WeddingCullApp: App {
+    @NSApplicationDelegateAdaptor(WeddingCullAppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
     @State private var hasHandledCommandLine = false
 
@@ -28,8 +59,9 @@ public struct WeddingCullApp: App {
             }
         }
         .windowStyle(.hiddenTitleBar)
+        .applyMacOS15LaunchDefaults()
         .commands {
-            CommandGroup(replacing: .newItem) {
+            CommandGroup(after: .newItem) {
                 Button("Importa matrimonio...") {
                     appState.navigationState = .start
                 }
@@ -87,6 +119,9 @@ public struct WeddingCullApp: App {
             }
 
             var targetCount = 120
+            if let envTC = env["UI_TEST_TARGET_COUNT"], let tc = Int(envTC) {
+                targetCount = tc
+            }
             if let idx = args.firstIndex(of: "--target-count"), idx + 1 < args.count, let tc = Int(args[idx + 1]) {
                 targetCount = tc
             }

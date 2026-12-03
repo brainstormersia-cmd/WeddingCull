@@ -30,11 +30,11 @@ final class WeddingCullUITests: XCTestCase {
         // Launch app deterministically bypassing NSOpenPanel
         app.launchArguments = [
             "--ui-testing",
-            "--source-folder", testDatasetURL.path,
-            "--target-count", "6"
+            "-ApplePersistenceIgnoreState", "YES"
         ]
         app.launchEnvironment["UI_TESTING"] = "YES"
         app.launchEnvironment["UI_TEST_SOURCE_FOLDER"] = testDatasetURL.path
+        app.launchEnvironment["UI_TEST_TARGET_COUNT"] = "6"
     }
 
     override func tearDownWithError() throws {
@@ -57,6 +57,7 @@ final class WeddingCullUITests: XCTestCase {
 
     func testCompleteWorkflowAndCaptureScreenshots() throws {
         app.launch()
+        app.activate()
 
         // 1. Initial State: Start Screen or direct analysis transition
         let startTitle = app.staticTexts["start_title"]
@@ -197,14 +198,15 @@ final class WeddingCullUITests: XCTestCase {
         let perfApp = XCUIApplication()
         perfApp.launchArguments = [
             "--ui-testing",
-            "--source-folder", perfTempDir.path,
-            "--target-count", "24"
+            "-ApplePersistenceIgnoreState", "YES"
         ]
         perfApp.launchEnvironment["UI_TESTING"] = "YES"
         perfApp.launchEnvironment["UI_TEST_SOURCE_FOLDER"] = perfTempDir.path
+        perfApp.launchEnvironment["UI_TEST_TARGET_COUNT"] = "24"
 
         let tFolderOpenStart = CFAbsoluteTimeGetCurrent()
         perfApp.launch()
+        perfApp.activate()
 
         // 1. Wait for Photo Grid or Review Mode entry
         let photoGrid = perfApp.scrollViews["photo_grid"].firstMatch
