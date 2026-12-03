@@ -346,8 +346,8 @@ struct CascadedWeddingBenchmarkApp {
                 m.isSevereOverexposed = tech.isSevereOverexposed
                 
                 var meta = PhotoMetadata()
-                meta.pixelWidth = cand.pxWidth
-                meta.pixelHeight = cand.pxHeight
+                meta.width = cand.pxWidth
+                meta.height = cand.pxHeight
                 meta.captureDate = cand.captureDate
                 meta.cameraModel = cand.camModel
                 
@@ -400,8 +400,8 @@ struct CascadedWeddingBenchmarkApp {
                 m.isSevereOverexposed = tech.isSevereOverexposed
                 
                 var meta = PhotoMetadata()
-                meta.pixelWidth = cand.pxWidth
-                meta.pixelHeight = cand.pxHeight
+                meta.width = cand.pxWidth
+                meta.height = cand.pxHeight
                 meta.captureDate = cand.captureDate
                 meta.cameraModel = cand.camModel
                 
@@ -548,13 +548,21 @@ struct CascadedWeddingBenchmarkApp {
         print("Face Analyses Saved: \(faceSaved) / \(totalPhotosCount)")
         print("Semantic Classifications Saved: \(semanticSaved) / \(totalPhotosCount)")
         print("\n--- Pass Wall-Clock Breakdown ---")
-        print(String(format: "%-48s | %8s | %6s | %10s", "Pipeline Pass", "Time (s)", "% Total", "ms / Photo"))
+        let hdrPass = "Pipeline Pass".padding(toLength: 48, withPad: " ", startingAt: 0)
+        print("\(hdrPass) | Time (s) | % Total | ms / Photo")
         print(String(repeating: "-", count: 78))
         for st in stages {
-            print(String(format: "%-48s | %7.3fs | %5.1f%% | %8.2fms", st.name, st.seconds, st.percentage, st.msPerPhoto))
+            let lbl = st.name.padding(toLength: 48, withPad: " ", startingAt: 0)
+            let secs = String(format: "%7.3fs", st.seconds)
+            let pct = String(format: "%5.1f%%", st.percentage)
+            let ms = String(format: "%8.2fms", st.msPerPhoto)
+            print("\(lbl) | \(secs) | \(pct) | \(ms)")
         }
         print(String(repeating: "-", count: 78))
-        print(String(format: "%-48s | %7.3fs | 100.0%% | %8.2fms", "Total Cascaded Wall Clock", totalWallClock, (totalWallClock / nPhotos) * 1000.0))
+        let totLbl = "Total Cascaded Wall Clock".padding(toLength: 48, withPad: " ", startingAt: 0)
+        let totSecs = String(format: "%7.3fs", totalWallClock)
+        let totMs = String(format: "%8.2fms", (totalWallClock / nPhotos) * 1000.0)
+        print("\(totLbl) | \(totSecs) | 100.0% | \(totMs)")
         print("====================================================")
         
         // Output JSON
