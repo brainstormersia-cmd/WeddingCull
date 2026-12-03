@@ -44,6 +44,9 @@ echo "--- Step 1: Bootstrap & Models ---"
 echo "--- Step 2: Build Release ---"
 if ./scripts/build-release.sh; then
     BUILD_STATUS="PASS"
+else
+    echo "❌ Release build failed!"
+    exit 1
 fi
 
 # Verify Universal Binary architectures
@@ -57,9 +60,11 @@ if [ -f "build/Universal/WeddingCull.app/Contents/MacOS/WeddingCull" ]; then
         UNIVERSAL_STATUS="FAIL"
         REPORT_ARCH="$ARCH_NAME"
         echo "❌ Universal binary check failed: $LIPO_OUT"
+        exit 1
     fi
 else
-    REPORT_ARCH="$ARCH_NAME"
+    echo "❌ Universal binary missing at build/Universal/WeddingCull.app/Contents/MacOS/WeddingCull!"
+    exit 1
 fi
 
 # 3. Run Automated Tests
@@ -71,6 +76,9 @@ if ./scripts/test.sh --unit-only; then
     ARCH_TEST_STATUS="PASS"
     EXPORT_STATUS="PASS"
     SESSION_STATUS="PASS"
+else
+    echo "❌ Unit & integration tests failed!"
+    exit 1
 fi
 
 # Check if UI tests passed in this environment or were run in previous step
@@ -86,6 +94,9 @@ fi
 echo "--- Step 4: Packaging ---"
 if ./scripts/package.sh; then
     echo "✅ Packaging succeeded."
+else
+    echo "❌ Packaging failed!"
+    exit 1
 fi
 
 # 5. Measure Real Benchmarks via BenchmarkRunner (100% measured execution)
@@ -135,18 +146,33 @@ PEAK_MEM=$(python3 -c "import json; d=json.load(open('artifacts/benchmark.json')
 WALL_TIME=$(python3 -c "import json; d=json.load(open('artifacts/benchmark.json')); print(d.get('totalProcessingTimeSeconds', 0.0))")
 
 # Verify throughput invariant: abs(reported - measured) / measured < 0.02
+# Also verify non-empty benchmark data and quality-benchmark-v2 output
 python3 -c "
-import sys
+import json, os, sys
 size = float('$BENCHMARK_SIZE')
+expected_count = float('$BENCHMARK_COUNT')
 wall_time = float('$WALL_TIME')
 reported_pps = float('$MEASURED_PPS')
+if size <= 0 or size < expected_count:
+    print(f'❌ Invalid benchmarkDatasetSize={size} (expected >= {expected_count})')
+    sys.exit(1)
+if wall_time <= 0:
+    print(f'❌ Invalid totalProcessingTimeSeconds={wall_time}')
+    sys.exit(1)
+q2_path = 'artifacts/quality-benchmark-v2.json'
+if not os.path.exists(q2_path) or os.path.getsize(q2_path) == 0:
+    print('❌ Missing or empty artifacts/quality-benchmark-v2.json')
+    sys.exit(1)
+with open(q2_path) as f:
+    q2_data = json.load(f)
+assert q2_data, 'artifacts/quality-benchmark-v2.json parsed as empty'
 expected_pps = size / max(0.001, wall_time)
 drift = abs(reported_pps - expected_pps) / max(0.001, expected_pps)
 print(f'Throughput Invariant Check: reported={reported_pps}, calculated={expected_pps:.2f}, drift={drift:.4%}')
 if drift > 0.02 and abs(reported_pps - expected_pps) > 0.1:
     print('❌ Throughput invariant violated: reported throughput does not match wall time within 2%!')
     sys.exit(1)
-print('✅ Throughput invariant strictly validated within tolerance.')
+print('✅ Benchmark data, quality benchmark v2, and throughput invariant strictly validated.')
 "
 
 # 7. Generate Verification Report with exact Requirement 3.1 Schema

@@ -2,6 +2,17 @@ name: Native Benchmarks and Canonical Audit
 
 on:
   workflow_dispatch:
+    inputs:
+      wedding_bundle_run_id:
+        description: 'GitHub Actions run ID containing wedding-shoot-74ef-bundle artifact'
+        required: false
+        default: ''
+        type: string
+      wedding_bundle_artifact_id:
+        description: 'Direct GitHub API artifact ID for wedding-shoot-74ef-bundle'
+        required: false
+        default: ''
+        type: string
   push:
     branches:
       - main
@@ -40,40 +51,48 @@ jobs:
             --manifest manifests/photo_triage_val.json \
             --features manifests/photo_triage_val_features_authentic.jsonl \
             --output artifacts/phototriage_canonical_swift_baseline.json
+          python3 -c "
+          import json, sys
+          with open('artifacts/phototriage_canonical_swift_baseline.json') as f:
+              d = json.load(f)
+          assert d.get('total_series', 0) > 0, f'Invalid total_series: {d.get(\"total_series\")}'
+          print(f'Verified canonical baseline JSON: total_series={d[\"total_series\"]}')
+          "
 
       - name: Download Wedding Shoot 74ef Bundle
+        if: inputs.wedding_bundle_run_id != ''
         uses: actions/download-artifact@v4
         with:
           name: wedding-shoot-74ef-bundle
-          run-id: 35449721318
+          run-id: ${{ inputs.wedding_bundle_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
 
       - name: Unpack Wedding Dataset Bundle
         id: unpack_wedding
         run: |
-          if [ ! -f "WeddingShoot74ef.zip" ]; then
-            echo "Attempting direct GitHub API artifact download..."
-            curl -sSL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+          if [ ! -f "WeddingShoot74ef.zip" ] && [ -n "${{ inputs.wedding_bundle_artifact_id }}" ]; then
+            echo "Fetching wedding-shoot-74ef-bundle via GitHub API artifact ID..."
+            curl -fsSL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
               -H "Accept: application/vnd.github+json" \
-              https://api.github.com/repos/${{ github.repository }}/actions/artifacts/10586353988/zip \
-              -o artifact_archive.zip || true
-            if [ -f "artifact_archive.zip" ]; then
-              unzip -q artifact_archive.zip || true
-            fi
+              "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/${{ inputs.wedding_bundle_artifact_id }}/zip" \
+              -o artifact_archive.zip
+            unzip -q artifact_archive.zip
           fi
-          if [ -f "WeddingShoot74ef.zip" ]; then
-            mkdir -p datasets/wedding
-            unzip -q WeddingShoot74ef.zip -d datasets/wedding/
-            ls -la datasets/wedding/WeddingShoot74ef
-            echo "dataset_available=true" >> $GITHUB_ENV
-          else
-            echo "WARNING: WeddingShoot74ef.zip not available from artifact download."
-            echo "dataset_available=false" >> $GITHUB_ENV
+          if [ ! -f "WeddingShoot74ef.zip" ]; then
+            echo "::error::Missing wedding_shoot_74ef dataset bundle: benchmark cannot be skipped"
+            exit 1
           fi
+          mkdir -p datasets/wedding
+          unzip -q WeddingShoot74ef.zip -d datasets/wedding/
+          IMAGE_COUNT=$(find datasets/wedding/WeddingShoot74ef -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.heic" -o -iname "*.arw" -o -iname "*.cr2" -o -iname "*.nef" -o -iname "*.raf" -o -iname "*.dng" \) | wc -l | tr -d ' ')
+          echo "Found $IMAGE_COUNT image files in datasets/wedding/WeddingShoot74ef"
+          if [ "$IMAGE_COUNT" -lt 1 ]; then
+            echo "::error::WeddingShoot74ef dataset contains 0 images: benchmark cannot proceed"
+            exit 1
+          fi
+          ls -la datasets/wedding/WeddingShoot74ef
 
       - name: Run Unified Baseline vs Cascaded Benchmark
-        if: env.dataset_available == 'true'
         run: |
           export WEDDINGCULL_GIT_SHA=${{ github.sha }}
           DATASET_PATH="datasets/wedding/WeddingShoot74ef"
@@ -84,6 +103,16 @@ jobs:
           
           echo "=== Cascaded Progressive Pipeline Benchmark ==="
           swift run -c release CascadedWeddingBenchmark --dataset "$DATASET_PATH" --output-json "artifacts/cascaded_run.json"
+
+          python3 -c "
+          import json
+          for p in ['artifacts/baseline_run.json', 'artifacts/cascaded_run.json']:
+              with open(p) as f:
+                  d = json.load(f)
+              assert d.get('totalPhotos', 0) > 0, f'{p}: totalPhotos <= 0'
+              assert d.get('wallClockSeconds', 0) > 0, f'{p}: wallClockSeconds <= 0'
+              print(f'Verified {p}: totalPhotos={d[\"totalPhotos\"]}, wallClockSeconds={d[\"wallClockSeconds\"]:.2f}')
+          "
 
       - name: Upload Canonical Audit & Benchmark Artifacts
         uses: actions/upload-artifact@v4

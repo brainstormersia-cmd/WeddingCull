@@ -40,6 +40,8 @@ jobs:
         run: |
           swift build -c release --product WeddingCullFeatureExporter
           swift build -c release --product RealWeddingBenchmark
+          swift build -c release --product CascadedWeddingBenchmark
+          swift build -c release --product ProductionBaselineEvaluator
 
       - name: Upload Test Results and Screenshots (arm64)
         uses: actions/upload-artifact@v4
@@ -145,7 +147,6 @@ jobs:
         with:
           name: WeddingCull-UI-Test-Artifacts
           path: artifacts
-        continue-on-error: true
 
       - name: Make Scripts Executable
         run: chmod +x ./scripts/*.sh
