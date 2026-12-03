@@ -20,75 +20,24 @@ private final class WeddingCullAppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-private extension Scene {
-    @SceneBuilder
-    func applyMacOS15LaunchDefaults() -> some Scene {
-        if #available(macOS 15.0, *) {
-            self
-                .defaultLaunchBehavior(.presented)
-                .restorationBehavior(.disabled)
-        } else {
-            self
-        }
-    }
-}
-
-@main
-public struct WeddingCullApp: App {
-    @NSApplicationDelegateAdaptor(WeddingCullAppDelegate.self) private var appDelegate
-    @StateObject private var appState = AppState()
+private struct WeddingCullRootView: View {
+    @ObservedObject var appState: AppState
     @State private var hasHandledCommandLine = false
 
-    public init() {}
-
-    public var body: some Scene {
-        WindowGroup {
-            Group {
-                switch appState.navigationState {
-                case .start:
-                    StartView(appState: appState)
-                case .analyzing:
-                    AnalysisView(appState: appState)
-                case .review:
-                    MainReviewView(appState: appState)
-                }
-            }
-            .frame(minWidth: 900, minHeight: 600)
-            .onAppear {
-                handleCommandLineArguments()
+    var body: some View {
+        Group {
+            switch appState.navigationState {
+            case .start:
+                StartView(appState: appState)
+            case .analyzing:
+                AnalysisView(appState: appState)
+            case .review:
+                MainReviewView(appState: appState)
             }
         }
-        .windowStyle(.hiddenTitleBar)
-        .applyMacOS15LaunchDefaults()
-        .commands {
-            CommandGroup(after: .newItem) {
-                Button("Importa matrimonio...") {
-                    appState.navigationState = .start
-                }
-                .keyboardShortcut("o", modifiers: .command)
-            }
-            CommandMenu("Selezione") {
-                Button("Seleziona") {
-                    if let id = appState.selectedPhotoID {
-                        appState.markPhoto(id: id, state: .userSelected)
-                    }
-                }
-                .keyboardShortcut("1", modifiers: [])
-
-                Button("Alternativa") {
-                    if let id = appState.selectedPhotoID {
-                        appState.markPhoto(id: id, state: .alternative)
-                    }
-                }
-                .keyboardShortcut("2", modifiers: [])
-
-                Button("Scarta") {
-                    if let id = appState.selectedPhotoID {
-                        appState.markPhoto(id: id, state: .userRejected)
-                    }
-                }
-                .keyboardShortcut("3", modifiers: [])
-            }
+        .frame(minWidth: 900, minHeight: 600)
+        .onAppear {
+            handleCommandLineArguments()
         }
     }
 
@@ -132,6 +81,85 @@ public struct WeddingCullApp: App {
                     appState.startAnalysis(folderURL: url, targetCount: targetCount)
                 }
             }
+        }
+    }
+}
+
+private struct WeddingCullCommands: Commands {
+    @ObservedObject var appState: AppState
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("Importa matrimonio...") {
+                appState.navigationState = .start
+            }
+            .keyboardShortcut("o", modifiers: .command)
+        }
+        CommandMenu("Selezione") {
+            Button("Seleziona") {
+                if let id = appState.selectedPhotoID {
+                    appState.markPhoto(id: id, state: .userSelected)
+                }
+            }
+            .keyboardShortcut("1", modifiers: [])
+
+            Button("Alternativa") {
+                if let id = appState.selectedPhotoID {
+                    appState.markPhoto(id: id, state: .alternative)
+                }
+            }
+            .keyboardShortcut("2", modifiers: [])
+
+            Button("Scarta") {
+                if let id = appState.selectedPhotoID {
+                    appState.markPhoto(id: id, state: .userRejected)
+                }
+            }
+            .keyboardShortcut("3", modifiers: [])
+        }
+    }
+}
+
+@available(macOS 15.0, *)
+private struct WeddingCullMacOS15App: App {
+    @NSApplicationDelegateAdaptor(WeddingCullAppDelegate.self) private var appDelegate
+    @StateObject private var appState = AppState()
+
+    var body: some Scene {
+        WindowGroup {
+            WeddingCullRootView(appState: appState)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultLaunchBehavior(.presented)
+        .restorationBehavior(.disabled)
+        .commands {
+            WeddingCullCommands(appState: appState)
+        }
+    }
+}
+
+private struct WeddingCullLegacyApp: App {
+    @NSApplicationDelegateAdaptor(WeddingCullAppDelegate.self) private var appDelegate
+    @StateObject private var appState = AppState()
+
+    var body: some Scene {
+        WindowGroup {
+            WeddingCullRootView(appState: appState)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .commands {
+            WeddingCullCommands(appState: appState)
+        }
+    }
+}
+
+@main
+public struct WeddingCullApp {
+    public static func main() {
+        if #available(macOS 15.0, *) {
+            WeddingCullMacOS15App.main()
+        } else {
+            WeddingCullLegacyApp.main()
         }
     }
 }
