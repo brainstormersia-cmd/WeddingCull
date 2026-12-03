@@ -182,9 +182,9 @@ struct CascadedWeddingBenchmarkApp {
                 let tTh0 = CFAbsoluteTimeGetCurrent()
                 let hashVal: UInt64
                 if let thumb = thumbCG {
-                    hashVal = PerceptualHash.computeDHash(from: thumb)
+                    hashVal = PerceptualHash.computeDHash(from: thumb) ?? 0
                 } else if let preview = PreviewPipeline.decodeProductionPreview(from: url, maxPixelSize: 160) {
-                    hashVal = PerceptualHash.computeDHash(from: preview)
+                    hashVal = PerceptualHash.computeDHash(from: preview) ?? 0
                 } else {
                     hashVal = 0
                 }
@@ -289,7 +289,7 @@ struct CascadedWeddingBenchmarkApp {
                     let tDec = CFAbsoluteTimeGetCurrent()
                 guard let previewCG = PreviewPipeline.decodeProductionPreview(from: cand.url, maxPixelSize: 1000) else {
                     tPass2BurstPreviews += (CFAbsoluteTimeGetCurrent() - tDec)
-                    continue
+                    return
                 }
                 tPass2BurstPreviews += (CFAbsoluteTimeGetCurrent() - tDec)
                 fullPreviewDecodesCount += 1
@@ -340,8 +340,8 @@ struct CascadedWeddingBenchmarkApp {
                 m.shadowClipping = tech.shadowClipping
                 m.highlightClipping = tech.highlightClipping
                 m.exposureScore = expScore
-                m.contrastScore = tech.contrastProxy
-                m.dynamicRangeScore = tech.dynamicRangeProxy
+                m.contrastProxy = tech.contrastProxy
+                m.dynamicRangeProxy = tech.dynamicRangeProxy
                 m.isSevereUnderexposed = tech.isSevereUnderexposed
                 m.isSevereOverexposed = tech.isSevereOverexposed
                 
@@ -394,8 +394,8 @@ struct CascadedWeddingBenchmarkApp {
                 m.shadowClipping = tech.shadowClipping
                 m.highlightClipping = tech.highlightClipping
                 m.exposureScore = expScore
-                m.contrastScore = tech.contrastProxy
-                m.dynamicRangeScore = tech.dynamicRangeProxy
+                m.contrastProxy = tech.contrastProxy
+                m.dynamicRangeProxy = tech.dynamicRangeProxy
                 m.isSevereUnderexposed = tech.isSevereUnderexposed
                 m.isSevereOverexposed = tech.isSevereOverexposed
                 
